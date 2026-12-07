@@ -45,12 +45,14 @@ resource "github_team_settings" "this" {
 
   team_id = github_team.this.id
 
+  # Top-level notify; the nested review_request_delegation.notify is deprecated.
+  notify = coalesce(try(var.review_request_delegation.notify, null), true)
+
   review_request_delegation {
     # coalesce(try(...)) guards against fields explicitly set to null in YAML,
     # which bypasses optional() defaults and would fail at plan/apply time.
     # Upper-cased because the provider only accepts ROUND_ROBIN / LOAD_BALANCE.
     algorithm    = upper(coalesce(try(var.review_request_delegation.algorithm, null), "ROUND_ROBIN"))
     member_count = coalesce(try(var.review_request_delegation.member_count, null), 1)
-    notify       = coalesce(try(var.review_request_delegation.notify, null), true)
   }
 }
