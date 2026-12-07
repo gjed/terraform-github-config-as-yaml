@@ -325,14 +325,16 @@ resource "github_organization_settings" "this" {
   dependabot_security_updates_enabled_for_new_repositories = try(local.org_settings_config.dependabot_security_updates_enabled_for_new_repositories, null)
   dependency_graph_enabled_for_new_repositories            = try(local.org_settings_config.dependency_graph_enabled_for_new_repositories, null)
 
-  # 2.3 GHAS / Enterprise-only settings
-  # On non-enterprise tiers these keys are filtered out of org_settings_config in yaml-config.tf.
+  # 2.3 Secret scanning / GHAS settings (any tier)
+  # Passed through whenever written: secret scanning is free for public repositories on every plan.
+  # advanced_security_enabled_for_new_repositories needs a GHAS license, which the module cannot detect,
+  # so the key being present is the opt-in (validate-config.py warns on non-enterprise tiers).
   # Null (not false) so absent keys are omitted entirely — no unintended disables or perpetual diffs.
   advanced_security_enabled_for_new_repositories               = try(local.org_settings_config.advanced_security_enabled_for_new_repositories, null)
   secret_scanning_enabled_for_new_repositories                 = try(local.org_settings_config.secret_scanning_enabled_for_new_repositories, null)
   secret_scanning_push_protection_enabled_for_new_repositories = try(local.org_settings_config.secret_scanning_push_protection_enabled_for_new_repositories, null)
 
-  # 2.4 members_can_create_internal_repositories requires GitHub Enterprise
+  # 2.4 members_can_create_internal_repositories requires GitHub Enterprise (internal repositories)
   # Filtered from org_settings_config on non-enterprise tiers; null omits it from the resource.
   members_can_create_internal_repositories = try(local.org_settings_config.members_can_create_internal_repositories, null)
 }

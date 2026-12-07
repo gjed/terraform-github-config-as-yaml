@@ -596,21 +596,19 @@ locals {
     ) : null
   ) : null
 
-  # 1.3 GHAS (GitHub Advanced Security) features require Enterprise subscription
-  ghas_settings_enabled = local.subscription == "enterprise"
-
-  # Keys that require GitHub Enterprise subscription
-  # These are silently removed from effective settings on non-enterprise tiers
+  # 1.3 Keys that require GitHub Enterprise subscription
+  # Internal repositories only exist on Enterprise, so members_can_create_internal_repositories is
+  # removed from effective settings on other tiers. The secret scanning keys are not gated on the
+  # tier: they are free for public repositories on every plan, and the paid license for private and
+  # internal repositories is not tied to Enterprise. The module cannot read the license, so a key the
+  # user wrote is passed through and validate-config.py warns about the ones that need it.
   enterprise_only_keys = [
-    "advanced_security_enabled_for_new_repositories",
-    "secret_scanning_enabled_for_new_repositories",
-    "secret_scanning_push_protection_enabled_for_new_repositories",
     "members_can_create_internal_repositories",
   ]
 
   # 1.5 Collect skipped enterprise-only keys for warnings output
   org_settings_warnings = (
-    local.org_settings_raw != null && !local.ghas_settings_enabled
+    local.org_settings_raw != null && local.subscription != "enterprise"
     ) ? [
     for key in local.enterprise_only_keys :
     key if contains(keys(local.org_settings_raw), key)
@@ -618,7 +616,7 @@ locals {
 
   # 1.4 Apply enterprise-key filtering to the raw map
   org_settings_effective = local.org_settings_raw != null ? (
-    local.ghas_settings_enabled ? local.org_settings_raw : {
+    local.subscription == "enterprise" ? local.org_settings_raw : {
       for k, v in local.org_settings_raw : k => v
       if !contains(local.enterprise_only_keys, k)
     }
