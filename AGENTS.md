@@ -361,6 +361,9 @@ Terraform variable (same pattern as `webhook_secrets`).
    the secret resources ignore `selected_repository_ids` so an upgrade never sends a secret without its
    repositories, which leaves a "Deprecated attribute" warning until the provider removes the argument.
    Teams with `review_request_delegation` get one in-place update as `notify` moves to the top-level attribute.
+   Changing such a secret's `visibility` from `selected` to `all` or `private` fails the plan with the provider
+   error "cannot use selected_repository_ids without visibility being set to selected", because state still
+   holds the old IDs: first set `selected_repositories: []` and apply, then change `visibility`.
 
 ### Managing environments
 
