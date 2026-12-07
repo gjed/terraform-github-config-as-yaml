@@ -239,6 +239,11 @@ leaves a "Deprecated attribute" warning in every plan until the provider removes
 `review_request_delegation` get one in-place update, because `notify` moves from the nested block to the top-level
 attribute; the value does not change.
 
+**Changing a secret that was `selected` before the upgrade to `all` or `private`.** Its state still holds the old
+`selected_repository_ids`, and `ignore_changes` feeds them back as configuration, so the plan fails with the provider
+error "cannot use selected_repository_ids without visibility being set to selected". Apply it in two steps: first set
+`selected_repositories: []` and apply, which empties the list on GitHub and in state, then change `visibility`.
+
 ______________________________________________________________________
 
 ## Subscription tier feature matrix
