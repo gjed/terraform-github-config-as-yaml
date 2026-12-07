@@ -229,6 +229,16 @@ dependabot_secrets:
     visibility: private
 ```
 
+**Upgrading from a version that set `selected_repository_ids`.** Repository access for secrets with
+`visibility: selected` is now managed by `github_actions_organization_secret_repositories` and
+`github_dependabot_organization_secret_repositories`, which replace the deprecated `selected_repository_ids`
+argument. The first plan after the upgrade creates one of these resources per selected secret and shows no
+change on the secrets themselves; applying it sets the repositories that are already on GitHub. The secret
+resources ignore `selected_repository_ids` so that the upgrade never sends a secret without its repositories, which
+leaves a "Deprecated attribute" warning in every plan until the provider removes the argument. Teams with
+`review_request_delegation` get one in-place update, because `notify` moves from the nested block to the top-level
+attribute; the value does not change.
+
 ______________________________________________________________________
 
 ## Subscription tier feature matrix

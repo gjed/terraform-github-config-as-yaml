@@ -353,6 +353,15 @@ Terraform variable (same pattern as `webhook_secrets`).
 
 1. Run `terraform plan` to review the changes before applying.
 
+1. Repository access for an organization secret with `visibility: selected` comes from a
+   `github_actions_organization_secret_repositories` or
+   `github_dependabot_organization_secret_repositories` resource, not from the deprecated
+   `selected_repository_ids` argument. On the first plan after upgrading from a version that set the
+   argument, expect one new `_repositories` resource per selected secret and no change on the secrets;
+   the secret resources ignore `selected_repository_ids` so an upgrade never sends a secret without its
+   repositories, which leaves a "Deprecated attribute" warning until the provider removes the argument.
+   Teams with `review_request_delegation` get one in-place update as `notify` moves to the top-level attribute.
+
 ### Managing environments
 
 Repository environments are defined under `environments:` in a group or repository, keyed by
