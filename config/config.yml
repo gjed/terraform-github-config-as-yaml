@@ -34,12 +34,18 @@ defaults:
 # Organization-level settings (optional)
 # Uncomment and configure to manage GitHub organization settings via Terraform.
 # Only takes effect when is_organization: true (the default).
-# billing_email is required by the GitHub provider when this block is enabled.
+# billing_email is required by the GitHub provider when this block is enabled, and it must be a
+# verified billing contact of the organization: GitHub rejects anything else with a 422. An
+# address that matches a verified email of an organization owner verifies immediately.
+#
+# Before dropping this block or running terraform destroy, run
+#   terraform state rm 'module.github_org.github_organization_settings.this[0]'
+# because the provider's delete resets billing_email to email@example.com, which GitHub rejects.
 #
 # ⚠️  DANGER: two_factor_requirement: true immediately removes ALL members without 2FA enabled.
 #
 # settings:
-#   # Required when settings block is enabled
+#   # Required when settings block is enabled; must be a verified billing contact
 #   billing_email: org-billing@example.com
 #
 #   # Profile

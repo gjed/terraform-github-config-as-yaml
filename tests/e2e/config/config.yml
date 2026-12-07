@@ -8,8 +8,11 @@ organization: gjed-io
 subscription: free
 is_organization: true
 
+# billing_email must be a verified billing contact of the test organization, and
+# this repository is public, so no address is committed. render-config.sh replaces
+# the placeholder with E2E_BILLING_EMAIL and Terraform reads the rendered copy.
 settings:
-  billing_email: billing@example.com
+  billing_email: "__E2E_BILLING_EMAIL__"
   company: E2E Test Org
   blog: https://example.com
   email: admin@example.com

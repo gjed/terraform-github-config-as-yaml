@@ -30,12 +30,31 @@ existing organization settings are left untouched.
 
 | YAML Key        | Type   | Default  | Description                                   |
 | --------------- | ------ | -------- | --------------------------------------------- |
-| `billing_email` | string | required | Billing contact email (required by provider)  |
+| `billing_email` | string | required | Verified billing contact email (see below)    |
 | `company`       | string | `null`   | Company name shown on the org profile         |
 | `blog`          | string | `null`   | Website URL shown on the org profile          |
 | `email`         | string | `null`   | Public contact email shown on the org profile |
 | `location`      | string | `null`   | Location shown on the org profile             |
 | `description`   | string | `null`   | Short description shown on the org profile    |
+
+### Billing email
+
+Since 2026-12-04 GitHub verifies billing contacts, and `PATCH /orgs/{org}` rejects a `billing_email` that is not a
+verified billing contact of the organization with `422 Verify an email and set it as primary from the contacts list.`
+Before applying, add the address as a billing contact at
+`https://github.com/organizations/<org>/settings/billing/subscriptions` and make it the primary contact. An address
+that matches a verified email of an organization owner verifies immediately.
+
+The provider's delete resets `billing_email` to the literal `email@example.com`, which GitHub now rejects the same way.
+Before dropping `settings:` from `config/config.yml` or running `terraform destroy`, remove the resource from state so
+the delete never runs (adjust the module address to the name of your module call). The organization keeps its current
+settings:
+
+```bash
+terraform state rm 'module.github_org.github_organization_settings.this[0]'
+```
+
+The address in the example below is a placeholder: use a verified billing contact of your organization.
 
 ### Member privileges
 
