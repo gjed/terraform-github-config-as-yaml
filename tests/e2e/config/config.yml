@@ -8,25 +8,11 @@ organization: gjed-io
 subscription: free
 is_organization: true
 
-# billing_email must be a verified billing contact of the test organization, and
-# this repository is public, so no address is committed. render-config.sh replaces
-# the placeholder with E2E_BILLING_EMAIL and Terraform reads the rendered copy.
-settings:
-  billing_email: "__E2E_BILLING_EMAIL__"
-  company: E2E Test Org
-  blog: https://example.com
-  email: admin@example.com
-  location: Test City
-  description: Throwaway org for e2e testing of terraform-github-config-as-yaml
-  default_repository_permission: read
-  members_can_create_repositories: true
-  members_can_create_public_repositories: true
-  members_can_create_private_repositories: true
-  members_can_fork_private_repositories: false
-  web_commit_signoff_required: false
-  dependabot_alerts_enabled_for_new_repositories: true
-  dependabot_security_updates_enabled_for_new_repositories: true
-  dependency_graph_enabled_for_new_repositories: true
+# No settings: block. The provider sends billing_email on every update of
+# github_organization_settings, and since 2026-12-04 GitHub rejects one that is not
+# a verified billing contact of the organization (422). The fixture would need a
+# real, verified address set up by hand, so org settings are not covered here.
+# See "Billing email" in docs/CONFIGURATION.md.
 
 # allowed_actions is intentionally "all", not "selected", at the org level. GitHub
 # unconditionally rejects (409) any repository-level actions/permissions/selected-actions
