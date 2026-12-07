@@ -130,6 +130,8 @@ VALID_GROUP_KEYS = {
     "delete_branch_on_merge",
     "web_commit_signoff_required",
     "vulnerability_alerts",
+    "secret_scanning",
+    "secret_scanning_push_protection",
     "license_template",
     "topics",
     "teams",
@@ -145,6 +147,9 @@ VALID_GROUP_KEYS = {
 }
 # Repository entries accept every group key plus the two identity fields.
 VALID_REPOSITORY_KEYS = VALID_GROUP_KEYS | {"description", "groups"}
+
+# Repository secret scanning booleans (github_repository security_and_analysis)
+SECRET_SCANNING_KEYS = ("secret_scanning", "secret_scanning_push_protection")
 
 # Known-dead keys that consumers copy from old shipped configs; map to a targeted hint.
 DEAD_KEY_HINTS = {
@@ -1679,6 +1684,82 @@ def validate_environments_tier(
     return warnings
 
 
+def validate_secret_scanning_keys(label: str, config) -> list[str]:
+    """Validate the secret scanning booleans of one group or repository entry."""
+    if not isinstance(config, dict):
+        return []
+
+    errors: list[str] = []
+    for key in SECRET_SCANNING_KEYS:
+        value = config.get(key)
+        # null is allowed: it leaves the setting unmanaged, like an absent key
+        if value is not None and not isinstance(value, bool):
+            errors.append(
+                f"{label}: '{key}' must be a boolean (true or false), got {value!r}"
+            )
+    return errors
+
+
+def validate_all_secret_scanning_keys(groups: dict, repos: dict) -> list[str]:
+    """Run validate_secret_scanning_keys over every group and repository."""
+    errors: list[str] = []
+    for name, config in groups.items():
+        errors.extend(validate_secret_scanning_keys(f"group '{name}'", config))
+    for name, config in repos.items():
+        errors.extend(validate_secret_scanning_keys(f"repository '{name}'", config))
+    return errors
+
+
+def resolve_effective_setting(repo_config: dict, groups: dict, key: str):
+    """Resolve a scalar key after group inheritance, None when no one sets it.
+
+    Same order as local.merged_configs in yaml-config.tf: later groups override earlier
+    ones, then the repository value wins.
+    """
+    value = None
+
+    for group_name in repo_config.get("groups", []) or []:
+        group_config = groups.get(group_name)
+        if isinstance(group_config, dict) and key in group_config:
+            value = group_config[key]
+
+    if key in repo_config:
+        value = repo_config[key]
+
+    return value
+
+
+def validate_secret_scanning_license(repos: dict, groups: dict) -> list[str]:
+    """Warn when secret scanning is enabled on a private or internal repository.
+
+    Secret scanning and push protection are free on public repositories. Private and
+    internal repositories need a GitHub Secret Protection license, and the apply fails
+    without it. The module cannot read the license, so the warning is on every tier.
+
+    Returns a list of warning messages.
+    """
+    warnings: list[str] = []
+
+    for repo_name, repo_config in repos.items():
+        if not isinstance(repo_config, dict):
+            continue
+
+        enabled = [
+            key
+            for key in SECRET_SCANNING_KEYS
+            if resolve_effective_setting(repo_config, groups, key) is True
+        ]
+        visibility = resolve_effective_visibility(repo_config, groups)
+        if enabled and visibility != "public":
+            warnings.append(
+                f"repositories: Repository '{repo_name}' is {visibility} and enables "
+                f"{', '.join(enabled)}: the apply fails unless the organization has a "
+                f"GitHub Secret Protection license"
+            )
+
+    return warnings
+
+
 def custom_properties_supported(config: dict) -> bool:
     """Whether Terraform manages custom properties: organizations only, on any tier.
 
@@ -2115,6 +2196,8 @@ def main():
     all_warnings.extend(
         validate_environments_tier(repos, groups, config.get("subscription", "free"))
     )
+    all_errors.extend(validate_all_secret_scanning_keys(groups, repos))
+    all_warnings.extend(validate_secret_scanning_license(repos, groups))
     custom_property_errors, custom_property_warnings = validate_custom_property_files(
         custom_property_files
     )
