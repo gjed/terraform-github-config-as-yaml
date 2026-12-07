@@ -69,13 +69,13 @@ sub-fields), `required_status_checks`, `allows_deletions`, `allows_force_pushes`
 **Actions (org):** `enabled_repositories`, `allowed_actions`, `allowed_actions_config`,
 `default_workflow_permissions`, `can_approve_pull_request_reviews`.
 
-**Org settings:** `billing_email`, `company`, `blog`, `default_repository_permission`,
-`members_can_create_repositories`, `dependabot_alerts_enabled_for_new_repositories`,
-`dependency_graph_enabled_for_new_repositories`.
-
 **Subdirectory loading:** a repository defined in a subdirectory of `config/repository/`
 (e.g. `config/repository/partitioned/`) alongside top-level `*.yml` files, loaded without
 any selection variable.
+
+Organization settings (`settings:`) SHALL NOT be covered. The provider sends `billing_email` on every update of
+`github_organization_settings`, and GitHub rejects an address that is not a verified billing contact of the
+organization, so covering them would need manual setup of a real address on the test organization.
 
 #### Scenario: All declared repositories appear in Terraform outputs
 
@@ -88,6 +88,11 @@ any selection variable.
 - **WHEN** `terraform apply` completes
 - **THEN** `e2e-partitioned-repo` (defined in `config/repository/partitioned/`) appears in the
   `repositories` output
+
+#### Scenario: Organization settings are not applied
+
+- **WHEN** the e2e run applies the fixture
+- **THEN** `github_organization_settings` is not in the plan and no billing email is needed
 
 ### Requirement: Subscription-gating outputs are exercised
 
@@ -159,8 +164,6 @@ All resources created by the fixture SHALL use the `e2e-` prefix. The fixture SH
 `archive_on_destroy = false` so that `terraform destroy` in `tests/e2e/` hard-deletes all
 provisioned resources and leaves no orphan resources in the test org (the module default of
 `archive_on_destroy = true` would otherwise archive repositories, leaving their names taken).
-The one exception is the organization settings, which are removed from state before destroy and
-keep the values the run applied.
 
 #### Scenario: Destroy removes all e2e resources
 
@@ -186,6 +189,9 @@ organization rulesets, and branch protections on private repositories — and th
 asserts those skips, so a free-tier organization is a valid configuration rather than a
 degraded one.
 
+The README SHALL state that organization settings are not covered, explain the verified billing contact
+requirement behind it, and link to the billing email section of `docs/CONFIGURATION.md`.
+
 #### Scenario: New contributor can follow README without prior knowledge
 
 - **WHEN** a developer reads `tests/e2e/README.md`
@@ -196,6 +202,11 @@ degraded one.
 - **WHEN** a developer creates the token described in the README
 - **THEN** the listed permissions are sufficient for apply, verify, and destroy
 - **AND** no permission beyond the test organization is requested
+
+#### Scenario: Coverage gap is explained
+
+- **WHEN** a developer looks for organization settings in the README feature coverage
+- **THEN** the README states they are not covered and why
 
 ### Requirement: E2E fixture runs in CI on a schedule
 
@@ -329,51 +340,6 @@ unit test suite.
 
 - **WHEN** `pip install -r tests/e2e/requirements.txt` is run
 - **THEN** PyGithub is installed and `tests/verify_e2e.py` can be executed
-
-### Requirement: E2E billing email comes from the environment
-
-The fixture SHALL NOT commit a billing address. The run SHALL take `settings.billing_email` from the
-`E2E_BILLING_EMAIL` environment variable (the `E2E_BILLING_EMAIL` secret of the `e2e` environment in CI), SHALL fail
-before any Terraform command with a clear message when it is missing, and SHALL NOT print the value.
-
-#### Scenario: Missing billing email fails fast
-
-- **WHEN** the e2e run starts and `E2E_BILLING_EMAIL` is unset or empty
-- **THEN** the run exits non-zero before `terraform init` and names `E2E_BILLING_EMAIL` in the error, without a value
-
-#### Scenario: Billing email is injected without touching tracked files
-
-- **WHEN** the e2e run renders its configuration with `E2E_BILLING_EMAIL` set
-- **THEN** Terraform reads a generated copy of `tests/e2e/config/` whose `settings.billing_email` is that value
-- **AND** no tracked file is modified and the value is not printed
-
-### Requirement: E2E destroy never runs the organization settings delete
-
-The e2e destroy, in the workflow and in `tests/e2e/Makefile`, SHALL remove `github_organization_settings` from state
-before `terraform destroy`, only when it is in state, because the provider's delete resets `billing_email` to a
-literal address that GitHub rejects with `422`.
-
-#### Scenario: Destroy after a successful apply
-
-- **WHEN** the destroy step runs and `github_organization_settings` is in state
-- **THEN** it is removed from state before `terraform destroy`, which then deletes the other resources
-
-#### Scenario: Destroy after a failed apply
-
-- **WHEN** the destroy step runs and `github_organization_settings` is not in state
-- **THEN** the state removal is skipped without an error and `terraform destroy` runs
-
-### Requirement: Billing contact setup is documented
-
-`tests/e2e/README.md` SHALL document that `billing_email` must be a verified billing contact of the test
-organization (an address matching a verified email of an organization owner verifies immediately), the
-`E2E_BILLING_EMAIL` environment secret and local environment variable, and that the organization settings keep their
-applied values after destroy.
-
-#### Scenario: Contributor sets up the billing contact
-
-- **WHEN** a developer follows the README prerequisites
-- **THEN** they add a verified primary billing contact to the test organization and set `E2E_BILLING_EMAIL` to it
 
 ### Requirement: Verification asserts secret scanning
 
