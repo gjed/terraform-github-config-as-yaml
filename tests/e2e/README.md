@@ -61,40 +61,13 @@ Set the token in your environment:
 export GITHUB_TOKEN=github_pat_your_token_here
 ```
 
-### 3. Verified billing contact and `E2E_BILLING_EMAIL`
-
-Since 2026-12-04 GitHub rejects an organization `billing_email` that is not a verified billing contact
-(`422 Verify an email and set it as primary from the contacts list.`), so the fixture cannot use a made-up
-address. This repository is public, so no address is committed either: `config/config.yml` holds a
-placeholder and the run takes the real value from `E2E_BILLING_EMAIL`.
-
-1. Pick an address that matches a verified email of one of the test organization's owners (GitHub verifies
-   those immediately), add it as a billing contact at
-   `https://github.com/organizations/<org>/settings/billing/subscriptions`, and make it the primary contact.
-2. Locally, export it:
-
-   ```bash
-   export E2E_BILLING_EMAIL=you@example.com
-   ```
-
-3. In CI, store it as the secret `E2E_BILLING_EMAIL` on the `e2e` environment:
-
-   ```bash
-   gh secret set E2E_BILLING_EMAIL --env e2e -R <owner>/<repo>
-   ```
-
-It is a secret rather than a variable because `terraform plan` prints `billing_email` and Actions logs of a public
-repository are public; Actions masks secrets. `make plan` and `make destroy` render `config.rendered/` from
-`config/` with the value (never committed, never printed) and fail fast when it is unset. `config/config.yml`
-itself is never modified.
-
-### 4. webhook.site URLs (optional)
+### 3. webhook.site URLs (optional)
 
 The fixture references two webhook.site URLs as placeholders. Webhook delivery failures
 do **not** block `terraform apply`. If you want live delivery, replace the URLs in
 `config/webhook/test-webhooks.yml` with fresh URLs from <https://webhook.site>.
 
-### 5. PyGithub (for verify step only)
+### 4. PyGithub (for verify step only)
 
 ```bash
 pip install -r requirements.txt
@@ -165,11 +138,6 @@ make destroy
 
 **Always run this after testing.** Removes all `e2e-*` resources from the org.
 
-The organization settings are the one exception. The provider's delete resets `billing_email` to the literal
-`email@example.com`, which GitHub rejects now that billing contacts are verified, so `make destroy` removes
-`github_organization_settings` from state first (`forget-org-settings.sh`, a no-op when it is not in state).
-The test organization keeps the settings the last apply set. The CI workflow does the same.
-
 ---
 
 ## Feature Coverage
@@ -215,8 +183,17 @@ The test organization keeps the settings the last apply set. The CI workflow doe
 | Org webhook | `config/webhook/test-webhooks.yml` | `e2e-org-webhook` |
 | Repo Actions config (restricted) | `config/group/test-groups.yml` | `e2e-actions-restricted` |
 | Org Actions config | `config/config.yml` | org-level |
-| Org settings (billing_email from `E2E_BILLING_EMAIL`, company, etc.) | `config/config.yml` | org-level |
 | Membership management (disabled by default) | `config/membership/test-members.yml` | — |
+
+### Not covered: organization settings
+
+The fixture has no `settings:` block, so `github_organization_settings` is never applied. The provider sends
+`billing_email` on every update of that resource, and since 2026-12-04 GitHub rejects an address that is not a
+verified billing contact of the organization with `422 Verify an email and set it as primary from the contacts list.`
+Covering it would need a real, verified address on the test organization and a secret to keep it out of this public
+repository. The provider's delete also resets `billing_email` to `email@example.com`, which GitHub rejects the same
+way, so destroy would fail too. See [Billing email](../../docs/CONFIGURATION.md#billing-email) for what this means
+for consumers.
 
 ---
 
@@ -255,9 +232,7 @@ The `e2e-org-protection` ruleset (currently skipped on free tier) will now be ap
    membership_management_enabled = true
    ```
 
-3. Run `make plan` and review the output — confirm only the expected ADD appears. Use `make`
-   rather than `terraform` directly: it renders the config with `E2E_BILLING_EMAIL` and removes
-   the org settings from state before destroy.
+3. Run `make plan` and review the output — confirm only the expected ADD appears.
 
 4. Run `make apply`.
 
