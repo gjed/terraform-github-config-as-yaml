@@ -41,6 +41,7 @@ documentation.
 - **Webhook management** - Configure CI/CD and notification webhooks as code
 - **Secrets and variables** - Actions and Dependabot secrets and Actions variables, org and repo level
 - **Environments** - Deployment branch policies, reviewers, wait timers, and environment secrets and variables
+- **Secret scanning** - Per-repository secret scanning and push protection, plus org defaults for new repositories
 - **Custom properties** - Organization property definitions and per-repository values with group inheritance
 - **Subscription-aware** - Gracefully handles GitHub Free tier limitations
 - **Onboarding script** - Easily import existing repositories
@@ -178,6 +179,24 @@ api-gateway:
 Custom properties need an organization and work on every subscription tier. For a personal account they are
 skipped and the definitions are listed in the `skipped_custom_properties` output. A required property without a
 `default_value` must be set on every repository, or the plan fails.
+
+### Secret scanning
+
+Secret scanning and push protection are set with `secret_scanning` and `secret_scanning_push_protection` in a
+group or repository. They merge like the other scalar settings and are left unmanaged when absent.
+
+```yaml
+# config/group/default-groups.yml
+oss:
+  visibility: public
+  secret_scanning: true
+  secret_scanning_push_protection: true
+```
+
+Both are free on public repositories. Private and internal repositories need a GitHub Secret Protection license,
+and `make validate` warns about them. The org-level `secret_scanning_enabled_for_new_repositories` and
+`secret_scanning_push_protection_enabled_for_new_repositories` settings apply on every subscription tier. See
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md) for the details.
 
 ## Detecting Drift
 

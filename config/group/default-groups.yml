@@ -26,6 +26,9 @@ oss:
   has_wiki: true
   rulesets:
     - oss-main-protection
+  # Secret scanning and push protection are free on public repositories
+  secret_scanning: true
+  secret_scanning_push_protection: true
   topics:
     - oss
   visibility: public
@@ -91,6 +94,10 @@ internal:
   # Uncomment below if you have a paid GitHub plan
   # rulesets:
   #   - internal-main-protection
+  # Secret scanning on private repositories needs a GitHub Secret Protection license;
+  # without it the apply fails
+  # secret_scanning: true
+  # secret_scanning_push_protection: true
   topics:
     - internal
   visibility: private

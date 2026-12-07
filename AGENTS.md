@@ -417,6 +417,32 @@ environments:
 
 1. Run `terraform plan` to review the changes before applying.
 
+### Managing secret scanning
+
+Secret scanning and push protection are per-repository booleans, `secret_scanning` and
+`secret_scanning_push_protection`, set in a group or repository. The repository value wins, else the last
+group that sets the key. An absent key is `null`, which leaves the setting unmanaged instead of disabling it.
+
+```yaml
+oss:
+  visibility: public
+  secret_scanning: true
+  secret_scanning_push_protection: true
+```
+
+1. Both are free on public repositories. Private and internal repositories need a GitHub Secret Protection
+   license, and the apply fails without it. `scripts/validate-config.py` warns about each such repository.
+
+1. A `security_and_analysis` block is rendered only when at least one key is set, and it never sets
+   `advanced_security` or `code_security`. When only one key is set, the other takes the same value, because the
+   provider plans a removal of an omitted block on every run (provider issue 3177).
+
+1. The org-level `secret_scanning_enabled_for_new_repositories` and
+   `secret_scanning_push_protection_enabled_for_new_repositories` settings are not tier-gated.
+   `advanced_security_enabled_for_new_repositories` is passed through too, and `scripts/validate-config.py` warns
+   that it fails without a GHAS license on tiers other than `enterprise`. Only
+   `members_can_create_internal_repositories` stays Enterprise-only.
+
 ### Managing custom properties
 
 Custom properties are organization-level metadata fields (for example `environment` or `compliance_level`)
