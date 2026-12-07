@@ -9,6 +9,20 @@ terraform {
   }
 }
 
+locals {
+  # The provider writes both secret_scanning and secret_scanning_push_protection into state whenever
+  # security_and_analysis is present, so a block rendered with only one of them plans a removal of the
+  # other on every run (integrations/terraform-provider-github#3177). The unset key follows the set
+  # one instead of being forced to disabled. Setting both keys decouples them.
+  secret_scanning_managed = var.secret_scanning != null || var.secret_scanning_push_protection != null
+  secret_scanning_status = (
+    coalesce(var.secret_scanning, var.secret_scanning_push_protection, false) ? "enabled" : "disabled"
+  )
+  secret_scanning_push_protection_status = (
+    coalesce(var.secret_scanning_push_protection, var.secret_scanning, false) ? "enabled" : "disabled"
+  )
+}
+
 resource "github_repository" "this" {
   name         = var.name
   description  = var.description
@@ -33,6 +47,23 @@ resource "github_repository" "this" {
   auto_init          = var.auto_init
   gitignore_template = var.gitignore_template
   license_template   = var.license_template
+
+  # Secret scanning and push protection, only when at least one is set. Free on public repositories;
+  # private and internal repositories need a GitHub Secret Protection license. advanced_security is
+  # never sent (GitHub rejects it for public repositories) and code_security is not exposed
+  # (permanent diff, integrations/terraform-provider-github#3501).
+  dynamic "security_and_analysis" {
+    for_each = local.secret_scanning_managed ? [1] : []
+
+    content {
+      secret_scanning {
+        status = local.secret_scanning_status
+      }
+      secret_scanning_push_protection {
+        status = local.secret_scanning_push_protection_status
+      }
+    }
+  }
 
   # Archive repositories instead of deleting them on destroy. Defaults to true
   # as a safety net: if a repository leaves Terraform's view (removed from

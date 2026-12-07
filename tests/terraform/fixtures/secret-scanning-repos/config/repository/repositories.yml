@@ -1,0 +1,33 @@
+public-both:
+  description: "Public repository that takes both keys from its group"
+  groups:
+    - scanned-public
+
+private-both:
+  description: "Private repository that takes both keys from its group"
+  groups:
+    - scanned-private
+
+unmanaged:
+  description: "No group or repository sets a key, so the setting stays unmanaged"
+  groups:
+    - plain
+
+override-off:
+  description: "A repository value wins over the group value"
+  groups:
+    - scanned-public
+  secret_scanning: false
+
+push-protection-only:
+  description: "Only one key is set"
+  groups:
+    - plain
+  visibility: public
+  secret_scanning_push_protection: true
+
+later-group-wins:
+  description: "The last group that sets a key wins"
+  groups:
+    - scanned-public
+    - scanned-private

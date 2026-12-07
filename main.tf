@@ -49,6 +49,10 @@ module "repositories" {
   web_commit_signoff_required = each.value.web_commit_signoff_required
   vulnerability_alerts        = each.value.vulnerability_alerts
 
+  # Null leaves secret scanning unmanaged; a security_and_analysis block is rendered only when set
+  secret_scanning                 = each.value.secret_scanning
+  secret_scanning_push_protection = each.value.secret_scanning_push_protection
+
   topics        = each.value.topics
   teams         = each.value.teams
   collaborators = each.value.collaborators
