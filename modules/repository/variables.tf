@@ -103,6 +103,28 @@ variable "vulnerability_alerts" {
   default     = true
 }
 
+variable "secret_scanning" {
+  description = <<-EOT
+    Enable secret scanning. Null leaves the setting unmanaged.
+
+    Free on public repositories. Private and internal repositories need a GitHub Secret Protection
+    license, without which the apply fails. When only one of secret_scanning and
+    secret_scanning_push_protection is set, the other takes the same value.
+  EOT
+  type        = bool
+  default     = null
+}
+
+variable "secret_scanning_push_protection" {
+  description = <<-EOT
+    Enable secret scanning push protection. Null leaves the setting unmanaged.
+
+    Same licensing as secret_scanning. When only one of the two is set, the other takes the same value.
+  EOT
+  type        = bool
+  default     = null
+}
+
 variable "topics" {
   description = "Repository topics"
   type        = list(string)

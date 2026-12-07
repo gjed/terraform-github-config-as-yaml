@@ -1380,6 +1380,11 @@ locals {
       web_commit_signoff_required = lookup(repo_config, "web_commit_signoff_required", lookup(local.merged_configs[repo_name], "web_commit_signoff_required", false))
       vulnerability_alerts        = lookup(repo_config, "vulnerability_alerts", lookup(local.merged_configs[repo_name], "vulnerability_alerts", true))
 
+      # Secret scanning: null (not false) when no group or repository sets the key, so an absent key
+      # leaves the setting unmanaged instead of disabling it
+      secret_scanning                 = lookup(repo_config, "secret_scanning", lookup(local.merged_configs[repo_name], "secret_scanning", null))
+      secret_scanning_push_protection = lookup(repo_config, "secret_scanning_push_protection", lookup(local.merged_configs[repo_name], "secret_scanning_push_protection", null))
+
       # License template - optional, can be set in group or repo
       license_template = lookup(repo_config, "license_template", lookup(local.merged_configs[repo_name], "license_template", null))
 

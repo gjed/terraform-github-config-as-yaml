@@ -1,0 +1,12 @@
+plain:
+  has_issues: true
+
+scanned-public:
+  visibility: public
+  secret_scanning: true
+  secret_scanning_push_protection: true
+
+scanned-private:
+  visibility: private
+  secret_scanning: true
+  secret_scanning_push_protection: true
