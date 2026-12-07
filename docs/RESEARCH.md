@@ -358,13 +358,6 @@ ______________________________________________________________________
 
 ### Proposed but Not Shipped (Active OpenSpec Changes)
 
-1. **`add-dependabot-renovate-config`** — Managing Dependabot/Renovate config
-   files across repos. Depends on file provisioning.
-
-1. **`add-file-provisioning-workflow`** — Provisioning files (CODEOWNERS,
-   .github/ templates) to repos via branch-based workflow to work around
-   Terraform's unsigned commits issue.
-
 1. **`add-ruleset-templates`** — Partially implemented. The template system
    exists in code but the proposal hasn't been archived, suggesting it may
    be incomplete.
