@@ -229,6 +229,36 @@ def verify_vulnerability_alerts(result: CheckResult, outputs: dict, gh_org) -> N
         result.assert_eq(f"{repo_name} vulnerability alerts", True, enabled)
 
 
+def verify_secret_scanning(result: CheckResult, outputs: dict, gh_org) -> None:
+    """Assert secret scanning and push protection are enabled on the public repo.
+
+    e2e-oss-public sets secret_scanning and secret_scanning_push_protection, which
+    render a security_and_analysis block on github_repository. Both are free on public
+    repositories, so the free-plan fixture organization can apply them.
+    """
+    print("\n## Secret scanning check")
+    repos = outputs.get("repositories", {}).get("value", {})
+    if "e2e-oss-public" not in repos:
+        result.fail("e2e-oss-public missing from repositories output")
+        return
+
+    try:
+        gh_repo = gh_org.get_repo("e2e-oss-public")
+        # PyGithub has no stable wrapper for security_and_analysis, so read the REST payload.
+        _, data = gh_repo._requester.requestJsonAndCheck("GET", gh_repo.url)
+    except GithubException as e:
+        result.fail(f"e2e-oss-public secret scanning: GitHub API error — {e}")
+        return
+
+    security = data.get("security_and_analysis") or {}
+    for setting in ("secret_scanning", "secret_scanning_push_protection"):
+        result.assert_eq(
+            f"e2e-oss-public {setting}",
+            "enabled",
+            (security.get(setting) or {}).get("status"),
+        )
+
+
 def verify_environments(result: CheckResult, outputs: dict, gh_org) -> None:
     """Assert environments are applied on the public repo and skipped on the private one.
 
@@ -426,6 +456,7 @@ def main() -> None:
     verify_skipped_branch_protections(result, outputs)
     verify_branch_protection_state(result, outputs, gh_org)
     verify_vulnerability_alerts(result, outputs, gh_org)
+    verify_secret_scanning(result, outputs, gh_org)
     verify_environments(result, outputs, gh_org)
     verify_custom_properties(result, outputs, gh_org)
     verify_skipped_org_rulesets(result, outputs)

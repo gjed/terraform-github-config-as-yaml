@@ -204,6 +204,7 @@ The test organization keeps the settings the last apply set. The CI workflow doe
 | Custom properties (definitions, group and repo values) | `config/custom-property/test-properties.yml` | `e2e-oss-public` |
 | `managed_custom_properties` output (any tier) | `config/custom-property/test-properties.yml` | `e2e-oss-public` |
 | Vulnerability alerts enabled | `config/group/test-groups.yml` | all repos |
+| Secret scanning and push protection (`security_and_analysis`) | `config/repository/test-repos.yml` | `e2e-oss-public` |
 | Branch protection (basic) | `config/branch-protection/test-branch-protections.yml` | `e2e-main-bp` |
 | Branch protection (strict, all fields) | `config/branch-protection/test-branch-protections.yml` | `e2e-strict-bp` |
 | Team tier 0 (root) | `config/team/test-teams.yml` | `e2e-platform` |
