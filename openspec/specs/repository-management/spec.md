@@ -1655,10 +1655,18 @@ repository only when at least one of the two keys is set, and SHALL NOT expose `
 
 When only one of `secret_scanning` and `secret_scanning_push_protection` is set, the unset one SHALL take the
 value of the set one, because the provider writes both settings into state whenever `security_and_analysis` is
-present. Setting both decouples them.
+present. Setting both decouples them, except that push protection SHALL NOT be enabled while the effective
+secret scanning is disabled, because it does not run without it.
 
 #### Scenario: Only one key set
 
 - **GIVEN** a repository with `secret_scanning_push_protection: true` and no `secret_scanning` key
 - **WHEN** Terraform is planned
 - **THEN** the block enables both settings
+
+#### Scenario: Secret scanning disabled with push protection enabled
+
+- **GIVEN** a repository whose effective `secret_scanning` is `false` and `secret_scanning_push_protection` is
+  `true`, for example a repository that overrides only `secret_scanning` in a group that sets both
+- **WHEN** Terraform is planned
+- **THEN** the block disables both settings

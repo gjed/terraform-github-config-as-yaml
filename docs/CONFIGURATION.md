@@ -214,7 +214,9 @@ oss:
   from the configuration on every run
   ([provider issue 3177](https://github.com/integrations/terraform-provider-github/issues/3177)). The module
   therefore gives the unset key the value of the set one. Setting only `secret_scanning_push_protection: true`
-  enables both, and setting only `secret_scanning: false` disables both. Set both keys to decouple them.
+  enables both, and setting only `secret_scanning: false` disables both. Set both keys to decouple them, except
+  that push protection never runs without secret scanning: an effective `secret_scanning: false` disables push
+  protection even when a group sets `secret_scanning_push_protection: true`.
 
 ### Linear history is branch-level only
 

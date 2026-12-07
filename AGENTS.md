@@ -435,7 +435,8 @@ oss:
 
 1. A `security_and_analysis` block is rendered only when at least one key is set, and it never sets
    `advanced_security` or `code_security`. When only one key is set, the other takes the same value, because the
-   provider plans a removal of an omitted block on every run (provider issue 3177).
+   provider plans a removal of an omitted block on every run (provider issue 3177). Push protection is never
+   enabled while the effective `secret_scanning` is `false`, because it does not run without secret scanning.
 
 1. The org-level `secret_scanning_enabled_for_new_repositories` and
    `secret_scanning_push_protection_enabled_for_new_repositories` settings are not tier-gated.
