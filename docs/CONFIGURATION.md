@@ -89,19 +89,43 @@ These settings are available on all subscription tiers.
 | `dependabot_security_updates_enabled_for_new_repositories` | bool | `false` | Enable Dependabot security updates for new repositories |
 | `dependency_graph_enabled_for_new_repositories`            | bool | `false` | Enable the dependency graph for new repositories        |
 
-### Enterprise-only settings (GHAS)
+### Secret scanning and GHAS
+
+These keys apply to **new** repositories and are passed through on every
+subscription tier. Secret scanning and push protection are free on public
+repositories on every plan. Private and internal repositories need a GitHub
+Secret Protection license, which Team organizations can buy too. The module
+cannot read the license, so a key you write is never dropped. Without the
+license GitHub rejects it on apply.
+
+| YAML Key                                                       | Type | Default | Description                                          |
+| -------------------------------------------------------------- | ---- | ------- | ---------------------------------------------------- |
+| `secret_scanning_enabled_for_new_repositories`                 | bool | `false` | Enable secret scanning for new repositories          |
+| `secret_scanning_push_protection_enabled_for_new_repositories` | bool | `false` | Enable secret scanning push protection for new repos |
+| `advanced_security_enabled_for_new_repositories`               | bool | `false` | Enable GitHub Advanced Security for new repositories |
+
+> [!WARNING]
+> `advanced_security_enabled_for_new_repositories: true` fails to apply on an
+> organization without a GitHub Advanced Security license.
+> `scripts/validate-config.py` warns about it on every tier except `enterprise`.
+> Leave the key out unless the organization has the license.
+
+The `*_for_new_repositories` parameters of the GitHub organization API are
+being closed down in favor of code security configurations. These keys follow
+the documented parameters. To turn secret scanning on for existing
+repositories, use the per-repository `secret_scanning` keys.
+
+### Enterprise-only settings
 
 > [!IMPORTANT]
-> The following settings require a **GitHub Enterprise** subscription
-> (`subscription: enterprise` in `config/config.yml`). On lower tiers they are
-> silently skipped and an `organization_settings_warnings` output is emitted.
+> `members_can_create_internal_repositories` requires a **GitHub Enterprise**
+> subscription (`subscription: enterprise` in `config/config.yml`), because
+> internal repositories only exist there. On lower tiers it is skipped and an
+> `organization_settings_warnings` output is emitted.
 
-| YAML Key                                                       | Type | Default | Description                                                |
-| -------------------------------------------------------------- | ---- | ------- | ---------------------------------------------------------- |
-| `advanced_security_enabled_for_new_repositories`               | bool | `false` | Enable GitHub Advanced Security for new repositories       |
-| `secret_scanning_enabled_for_new_repositories`                 | bool | `false` | Enable secret scanning for new repositories                |
-| `secret_scanning_push_protection_enabled_for_new_repositories` | bool | `false` | Enable secret scanning push protection for new repos       |
-| `members_can_create_internal_repositories`                     | bool | `false` | Allow members to create internal repositories (Enterprise) |
+| YAML Key                                   | Type | Default | Description                                                |
+| ------------------------------------------ | ---- | ------- | ---------------------------------------------------------- |
+| `members_can_create_internal_repositories` | bool | `false` | Allow members to create internal repositories (Enterprise) |
 
 ### Example
 
@@ -123,10 +147,12 @@ settings:
   dependabot_security_updates_enabled_for_new_repositories: true
   dependency_graph_enabled_for_new_repositories: true
 
-  # Enterprise only — skipped with a warning on lower tiers
-  advanced_security_enabled_for_new_repositories: true
+  # Passed through on every tier. Free on public repositories; private ones need a license.
   secret_scanning_enabled_for_new_repositories: true
   secret_scanning_push_protection_enabled_for_new_repositories: true
+  # advanced_security_enabled_for_new_repositories: true  # fails to apply without a GHAS license
+
+  # Enterprise only — skipped with a warning on lower tiers
   members_can_create_internal_repositories: false
 ```
 
@@ -253,5 +279,8 @@ ______________________________________________________________________
 | Rulesets on public repos  |  ✓   |  ✓  |  ✓   |     ✓      |
 | Rulesets on private repos |      |  ✓  |  ✓   |     ✓      |
 | Organization settings     |  ✓   |  ✓  |  ✓   |     ✓      |
-| GHAS / secret scanning    |      |     |      |     ✓      |
+| Secret scanning (public)  |  ✓   |  ✓  |  ✓   |     ✓      |
 | Internal repositories     |      |     |      |     ✓      |
+
+Secret scanning on private and internal repositories needs a GitHub Secret Protection license on every tier,
+including Enterprise. The module cannot detect it.

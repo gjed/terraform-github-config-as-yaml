@@ -71,11 +71,14 @@ defaults:
 #   dependabot_security_updates_enabled_for_new_repositories: false
 #   dependency_graph_enabled_for_new_repositories: false
 #
-#   # GHAS / Enterprise-only settings (subscription: enterprise required)
-#   # These are silently skipped with a warning on non-enterprise tiers.
-#   advanced_security_enabled_for_new_repositories: false
+#   # Secret scanning (all subscription tiers). Free on public repositories; private and
+#   # internal repositories need a GitHub Secret Protection license.
 #   secret_scanning_enabled_for_new_repositories: false
 #   secret_scanning_push_protection_enabled_for_new_repositories: false
+#   # Fails to apply without a GitHub Advanced Security license
+#   advanced_security_enabled_for_new_repositories: false
+#
+#   # Enterprise only: skipped with a warning on other tiers
 #   members_can_create_internal_repositories: false
 # Organization-level webhooks (optional)
 # Org webhooks fire for events across ALL repositories in the organization.
