@@ -254,12 +254,14 @@ The `e2e-org-protection` ruleset (currently skipped on free tier) will now be ap
    membership_management_enabled = true
    ```
 
-3. Run `terraform plan` and review the output — confirm only the expected ADD appears.
+3. Run `make plan` and review the output — confirm only the expected ADD appears. Use `make`
+   rather than `terraform` directly: it renders the config with `E2E_BILLING_EMAIL` and removes
+   the org settings from state before destroy.
 
-4. Run `terraform apply`.
+4. Run `make apply`.
 
-5. When done, remove the username from `test-members.yml` and `terraform apply` again
-   to clean up before running `terraform destroy`.
+5. When done, remove the username from `test-members.yml` and run `make plan && make apply`
+   again to clean up before running `make destroy`.
 
 ---
 
