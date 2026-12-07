@@ -25,7 +25,9 @@ every consumer, and the provider will remove the arguments in a future major rel
 - Add `lifecycle { ignore_changes = [selected_repository_ids] }` to the two org secret resources.
   The attribute is Optional and not Computed, so removing it from the configuration would plan an
   update that sends an empty repository list before the new resource sets the repositories. Ignoring
-  it keeps the first plan after an upgrade from touching the secret.
+  it keeps the first plan after an upgrade from touching the secret. Naming a deprecated attribute
+  there leaves two "Deprecated attribute" warnings (not "Argument is deprecated") until the provider
+  drops the argument.
 - Cover `selected`, `all` and `private` visibility for both secret types in the offline plan tests.
 
 ## Impact
