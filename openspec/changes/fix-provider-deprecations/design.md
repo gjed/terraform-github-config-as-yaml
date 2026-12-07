@@ -32,8 +32,17 @@ update sends the secret with no repository IDs, so selected repositories lose ac
 plans no change after an upgrade, and the `_repositories` resource is created with the IDs already
 set on GitHub, which is a no-op.
 
-The ignore stays on while the attribute exists. When the provider removes it, the `lifecycle` entry
-goes in the same change that raises the provider constraint.
+Verified against the real provider with a local stub of the GitHub API: without the ignore, the first
+plan shows `selected_repository_ids = [...] -> null` on each secret and the apply sends a secret
+update with no repository IDs before the `_repositories` call. With the ignore, the plan only creates
+the `_repositories` resources and the apply only sets the repositories that are already there.
+
+The cost is that naming a deprecated attribute in `ignore_changes` makes Terraform print two
+"Deprecated attribute" warnings (one per secret resource) in every plan. They cannot be avoided:
+state keeps the IDs for as long as the provider reads them back, so the ignore cannot be dropped
+after the first apply either. It stays while the attribute exists, and goes in the same change that
+raises the provider constraint to a release that removes the argument. Removing the two
+`ignore_changes` lines gives zero warnings in exchange for the empty-list update on the first apply.
 
 ### One `_repositories` resource per selected secret
 
