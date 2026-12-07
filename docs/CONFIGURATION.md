@@ -187,6 +187,35 @@ Only the keys listed in `VALID_GROUP_KEYS` and `VALID_REPOSITORY_KEYS` in `scrip
 from `config/group/` and `config/repository/` entries. Any other key is silently dropped by Terraform;
 `validate-config.py` reports it as a warning.
 
+### Secret scanning
+
+| YAML Key                          | Type | Default | Description                                  |
+| --------------------------------- | ---- | ------- | -------------------------------------------- |
+| `secret_scanning`                 | bool | unset   | Enable secret scanning on the repository     |
+| `secret_scanning_push_protection` | bool | unset   | Enable secret scanning push protection on it |
+
+Both keys work in a group or a repository and merge like the other scalar settings: the repository value, else
+the last group that sets it. An absent key leaves the setting unmanaged, so Terraform never turns off a feature
+that was enabled in the UI. A `security_and_analysis` block is rendered only when at least one key is set, and
+the module never sends `advanced_security` or `code_security`.
+
+```yaml
+# config/group/default-groups.yml
+oss:
+  visibility: public
+  secret_scanning: true
+  secret_scanning_push_protection: true
+```
+
+- **Public repositories**: free on every plan.
+- **Private and internal repositories**: need a GitHub Secret Protection license on every tier. Without it the
+  apply fails, and `scripts/validate-config.py` warns about each such repository.
+- **Setting one key**: GitHub reports both settings back, and the provider plans a removal of the one missing
+  from the configuration on every run
+  ([provider issue 3177](https://github.com/integrations/terraform-provider-github/issues/3177)). The module
+  therefore gives the unset key the value of the set one. Setting only `secret_scanning_push_protection: true`
+  enables both, and setting only `secret_scanning: false` disables both. Set both keys to decouple them.
+
 ### Linear history is branch-level only
 
 GitHub has no repository-wide linear-history setting, so there is no `require_linear_history` group or repository
