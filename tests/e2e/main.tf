@@ -16,9 +16,7 @@ provider "github" {
 module "github_org" {
   source = "../../"
 
-  # render-config.sh sets var.config_path to the rendered copy that carries the
-  # real billing_email; the committed config only has a placeholder.
-  config_path = var.config_path != "" ? var.config_path : "${path.module}/config"
+  config_path = "${path.module}/config"
 
   webhook_secrets = {
     E2E_WEBHOOK_SECRET = var.webhook_secret

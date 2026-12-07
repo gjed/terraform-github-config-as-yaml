@@ -1,8 +1,7 @@
-.PHONY: help init validate render plan plan-show apply verify destroy clean
+.PHONY: help init validate plan plan-show apply verify destroy clean
 
-# plan and destroy read the config copy rendered by render-config.sh, which carries the
-# real billing_email. validate and init work on the committed placeholder.
-plan destroy: export TF_VAR_config_path := $(abspath config.rendered)
+# config_path is set automatically to the e2e config directory
+export TF_VAR_config_path := $(abspath config)
 
 PLAN_FILE := tfplan
 
@@ -10,8 +9,6 @@ help:
 	@echo "E2E Test Fixture — GitHub Org Terraform"
 	@echo ""
 	@echo "Prerequisites:"
-	@echo "  E2E_BILLING_EMAIL must be set to a verified billing contact of the test org"
-	@echo "    (plan and destroy fail fast without it). See README.md."
 	@echo "  GITHUB_TOKEN must be set (fine-grained PAT scoped to the test org —"
 	@echo "    org: Administration/Members/Webhooks write; repo: Administration/"
 	@echo "    Contents/Webhooks write, Dependabot alerts read). See README.md."
@@ -23,7 +20,6 @@ help:
 	@echo "Targets:"
 	@echo "  init       Download providers and modules"
 	@echo "  validate   Validate Terraform configuration (no credentials needed)"
-	@echo "  render     Render config.rendered/ with E2E_BILLING_EMAIL (plan and destroy run it)"
 	@echo "  plan       Preview changes"
 	@echo "  plan-show  Show saved plan in human-readable format"
 	@echo "  apply      Apply changes (creates real GitHub resources)"
@@ -46,10 +42,7 @@ validate:
 	@echo "Validating Terraform configuration..."
 	terraform validate
 
-render:
-	./render-config.sh
-
-plan: render
+plan:
 	@echo "Planning Terraform changes..."
 	terraform plan -out=$(PLAN_FILE)
 	@echo ""
@@ -78,14 +71,10 @@ verify:
 	python3 ../verify_e2e.py /tmp/e2e_outputs.json
 	@rm -f /tmp/e2e_outputs.json
 
-# The org settings are dropped from state first: the provider's delete resets
-# billing_email to a literal address GitHub now rejects. See forget-org-settings.sh.
-destroy: render
+destroy:
 	@echo "WARNING: This will destroy all e2e-* resources in your test org!"
-	@echo "The organization settings stay as the last apply left them."
 	@echo "Press Ctrl-C within 5 seconds to abort..."
 	@sleep 5
-	./forget-org-settings.sh
 	terraform destroy
 
 clean:
@@ -93,5 +82,4 @@ clean:
 	rm -rf .terraform
 	rm -f .terraform.lock.hcl
 	rm -f $(PLAN_FILE)
-	rm -rf config.rendered
 	@echo "Note: State files are preserved for safety."
