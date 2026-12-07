@@ -1,0 +1,4 @@
+app:
+  description: "Placeholder repository, the org settings are what these fixtures cover"
+  groups:
+    - base

@@ -1,0 +1,10 @@
+organization: fixture-org
+subscription: team
+is_organization: true
+
+settings:
+  billing_email: billing@example.com
+  advanced_security_enabled_for_new_repositories: true
+  secret_scanning_enabled_for_new_repositories: true
+  secret_scanning_push_protection_enabled_for_new_repositories: true
+  members_can_create_internal_repositories: true
