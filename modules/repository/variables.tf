@@ -109,7 +109,8 @@ variable "secret_scanning" {
 
     Free on public repositories. Private and internal repositories need a GitHub Secret Protection
     license, without which the apply fails. When only one of secret_scanning and
-    secret_scanning_push_protection is set, the other takes the same value.
+    secret_scanning_push_protection is set, the other takes the same value. Push protection is never
+    enabled while secret scanning is disabled.
   EOT
   type        = bool
   default     = null

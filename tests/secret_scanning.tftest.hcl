@@ -228,6 +228,30 @@ run "unset_key_follows_the_set_one" {
   }
 }
 
+# Push protection does not run without secret scanning. An effective secret_scanning of false wins over
+# a push protection of true, for example when a repository overrides only secret_scanning in a group
+# that sets both keys.
+run "push_protection_is_off_while_secret_scanning_is_off" {
+  command = apply
+
+  module {
+    source = "./modules/repository"
+  }
+
+  variables {
+    name                            = "fixture"
+    description                     = "fixture"
+    visibility                      = "public"
+    secret_scanning                 = false
+    secret_scanning_push_protection = true
+  }
+
+  assert {
+    condition     = github_repository.this.security_and_analysis[0].secret_scanning[0].status == "disabled" && github_repository.this.security_and_analysis[0].secret_scanning_push_protection[0].status == "disabled"
+    error_message = "Push protection must not be rendered enabled while secret scanning is disabled."
+  }
+}
+
 run "disabling_one_key_disables_both" {
   command = apply
 

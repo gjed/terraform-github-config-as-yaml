@@ -13,13 +13,14 @@ locals {
   # The provider writes both secret_scanning and secret_scanning_push_protection into state whenever
   # security_and_analysis is present, so a block rendered with only one of them plans a removal of the
   # other on every run (integrations/terraform-provider-github#3177). The unset key follows the set
-  # one instead of being forced to disabled. Setting both keys decouples them.
+  # one instead of being forced to disabled. Push protection does not run without secret scanning, so it
+  # is never rendered enabled while the effective secret scanning is disabled. Setting both keys
+  # otherwise decouples them.
   secret_scanning_managed = var.secret_scanning != null || var.secret_scanning_push_protection != null
-  secret_scanning_status = (
-    coalesce(var.secret_scanning, var.secret_scanning_push_protection, false) ? "enabled" : "disabled"
-  )
+  secret_scanning_enabled = coalesce(var.secret_scanning, var.secret_scanning_push_protection, false)
+  secret_scanning_status  = local.secret_scanning_enabled ? "enabled" : "disabled"
   secret_scanning_push_protection_status = (
-    coalesce(var.secret_scanning_push_protection, var.secret_scanning, false) ? "enabled" : "disabled"
+    local.secret_scanning_enabled && coalesce(var.secret_scanning_push_protection, var.secret_scanning, false) ? "enabled" : "disabled"
   )
 }
 
