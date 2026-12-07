@@ -12,12 +12,13 @@ resource "github_actions_organization_secret" "this" {
   visibility  = each.value.visibility
   value       = each.value.value
 
-  selected_repository_ids = each.value.visibility == "selected" ? [
-    for r in each.value.selected_repositories : module.repositories[r].repo_id
-    if contains(keys(local.repos_yaml), r)
-  ] : null
-
   lifecycle {
+    # The deprecated selected_repository_ids is no longer set here (see the _repositories resource
+    # below). It is Optional and not Computed, so without this a first plan after upgrading would
+    # update the secret with an empty repository list before the new resource sets the repositories.
+    # Remove this entry when a provider release drops the argument.
+    ignore_changes = [selected_repository_ids]
+
     precondition {
       condition     = can(regex("^[A-Z_][A-Z0-9_]*$", each.key)) && !can(regex("^GITHUB_", each.key))
       error_message = "Organization Actions secret name '${each.key}' is invalid: names must match ^[A-Z_][A-Z0-9_]*$ and must not start with GITHUB_."
@@ -39,6 +40,23 @@ resource "github_actions_organization_secret" "this" {
       error_message = "Organization Actions secret '${each.key}' selects repositories not defined in config/repository/: ${join(", ", [for r in each.value.selected_repositories : r if !contains(keys(local.repos_yaml), r)])}."
     }
   }
+}
+
+# Repository access for Actions secrets with visibility "selected". The secret resource above
+# no longer sets the deprecated selected_repository_ids. Names that are not managed by this
+# module are skipped here and fail the precondition on the secret.
+resource "github_actions_organization_secret_repositories" "this" {
+  for_each = local.is_organization ? {
+    for name, s in local.org_actions_secrets : name => s.selected_repositories
+    if s.visibility == "selected"
+  } : {}
+
+  secret_name = github_actions_organization_secret.this[each.key].secret_name
+
+  selected_repository_ids = [
+    for r in each.value : module.repositories[r].repo_id
+    if contains(keys(local.repos_yaml), r)
+  ]
 }
 
 resource "github_actions_organization_variable" "this" {
@@ -84,12 +102,13 @@ resource "github_dependabot_organization_secret" "this" {
   visibility  = each.value.visibility
   value       = each.value.value
 
-  selected_repository_ids = each.value.visibility == "selected" ? [
-    for r in each.value.selected_repositories : module.repositories[r].repo_id
-    if contains(keys(local.repos_yaml), r)
-  ] : null
-
   lifecycle {
+    # The deprecated selected_repository_ids is no longer set here (see the _repositories resource
+    # below). It is Optional and not Computed, so without this a first plan after upgrading would
+    # update the secret with an empty repository list before the new resource sets the repositories.
+    # Remove this entry when a provider release drops the argument.
+    ignore_changes = [selected_repository_ids]
+
     precondition {
       condition     = can(regex("^[A-Z_][A-Z0-9_]*$", each.key)) && !can(regex("^GITHUB_", each.key))
       error_message = "Organization Dependabot secret name '${each.key}' is invalid: names must match ^[A-Z_][A-Z0-9_]*$ and must not start with GITHUB_."
@@ -111,4 +130,21 @@ resource "github_dependabot_organization_secret" "this" {
       error_message = "Organization Dependabot secret '${each.key}' selects repositories not defined in config/repository/: ${join(", ", [for r in each.value.selected_repositories : r if !contains(keys(local.repos_yaml), r)])}."
     }
   }
+}
+
+# Repository access for Dependabot secrets with visibility "selected". The secret resource above
+# no longer sets the deprecated selected_repository_ids. Names that are not managed by this
+# module are skipped here and fail the precondition on the secret.
+resource "github_dependabot_organization_secret_repositories" "this" {
+  for_each = local.is_organization ? {
+    for name, s in local.org_dependabot_secrets : name => s.selected_repositories
+    if s.visibility == "selected"
+  } : {}
+
+  secret_name = github_dependabot_organization_secret.this[each.key].secret_name
+
+  selected_repository_ids = [
+    for r in each.value : module.repositories[r].repo_id
+    if contains(keys(local.repos_yaml), r)
+  ]
 }
