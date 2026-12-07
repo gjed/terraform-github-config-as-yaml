@@ -18,8 +18,8 @@ run "valid_config_plans" {
 
   # Organization level: three types, merged per type across config/secret/*.yml files.
   assert {
-    condition     = length(github_actions_organization_secret.this) == 2
-    error_message = "Expected 2 organization Actions secrets, got ${length(github_actions_organization_secret.this)}."
+    condition     = length(github_actions_organization_secret.this) == 3
+    error_message = "Expected 3 organization Actions secrets, got ${length(github_actions_organization_secret.this)}."
   }
 
   assert {
@@ -49,6 +49,11 @@ run "valid_config_plans" {
     error_message = "ORG_DEPENDABOT_SECRET should be planned as an organization Dependabot secret."
   }
 
+  assert {
+    condition     = length(github_dependabot_organization_secret.this) == 3
+    error_message = "Expected 3 organization Dependabot secrets, got ${length(github_dependabot_organization_secret.this)}."
+  }
+
   # Repo level: group secrets are inherited and repo entries are added. Names come from the
   # module's secret_names and variable_names outputs, because module resources are not
   # addressable from test assertions. Repo variable values are not output, so the group/repo
@@ -71,6 +76,77 @@ run "valid_config_plans" {
   assert {
     condition     = contains(module.repositories["fixture-app"].variable_names, "LOG_LEVEL") && contains(module.repositories["fixture-lib"].variable_names, "LOG_LEVEL")
     error_message = "Both fixture repositories should inherit LOG_LEVEL from the base group."
+  }
+}
+
+# Repository access of a secret comes from a separate _repositories resource that exists only for
+# visibility selected. The repository IDs are overridden per repository so the assertions can tell
+# which repository an ID came from. ORG_SELECTED_TOKEN and ORG_DEPENDABOT_SELECTED select different
+# repositories, so the two resource types are checked against their own lists.
+run "selected_secrets_get_repository_access_resources" {
+  command = plan
+
+  variables {
+    config_path = "./tests/terraform/fixtures/secrets-valid/config"
+    secret_values = {
+      DEPLOY_TOKEN      = "placeholder" # pragma: allowlist secret
+      API_TOKEN         = "placeholder" # pragma: allowlist secret
+      REGISTRY_PASSWORD = "placeholder" # pragma: allowlist secret
+    }
+  }
+
+  override_resource {
+    target          = module.repositories["fixture-app"].github_repository.this
+    values          = { repo_id = 101 }
+    override_during = plan
+  }
+
+  override_resource {
+    target          = module.repositories["fixture-lib"].github_repository.this
+    values          = { repo_id = 102 }
+    override_during = plan
+  }
+
+  override_resource {
+    target          = module.repositories["fixture-docs"].github_repository.this
+    values          = { repo_id = 103 }
+    override_during = plan
+  }
+
+  assert {
+    condition     = toset(keys(github_actions_organization_secret_repositories.this)) == toset(["ORG_SELECTED_TOKEN"])
+    error_message = "Only the selected Actions secret should get a _repositories resource, got ${join(", ", keys(github_actions_organization_secret_repositories.this))}."
+  }
+
+  assert {
+    condition     = toset(keys(github_dependabot_organization_secret_repositories.this)) == toset(["ORG_DEPENDABOT_SELECTED"])
+    error_message = "Only the selected Dependabot secret should get a _repositories resource, got ${join(", ", keys(github_dependabot_organization_secret_repositories.this))}."
+  }
+
+  assert {
+    condition     = github_actions_organization_secret_repositories.this["ORG_SELECTED_TOKEN"].selected_repository_ids == toset([101, 102])
+    error_message = "ORG_SELECTED_TOKEN should list the IDs of fixture-app and fixture-lib."
+  }
+
+  assert {
+    condition     = github_dependabot_organization_secret_repositories.this["ORG_DEPENDABOT_SELECTED"].selected_repository_ids == toset([101, 103])
+    error_message = "ORG_DEPENDABOT_SELECTED should list the IDs of fixture-app and fixture-docs."
+  }
+
+  assert {
+    condition     = github_actions_organization_secret_repositories.this["ORG_SELECTED_TOKEN"].secret_name == "ORG_SELECTED_TOKEN"
+    error_message = "The _repositories resource should name the secret it belongs to."
+  }
+
+  # Secrets themselves no longer carry the deprecated selected_repository_ids.
+  assert {
+    condition     = alltrue([for s in values(github_actions_organization_secret.this) : s.selected_repository_ids == null]) && alltrue([for s in values(github_dependabot_organization_secret.this) : s.selected_repository_ids == null])
+    error_message = "Organization secrets should not set the deprecated selected_repository_ids."
+  }
+
+  assert {
+    condition     = github_actions_organization_secret.this["ORG_DEPLOY_TOKEN"].visibility == "all" && github_actions_organization_secret.this["ORG_PRIVATE_TOKEN"].visibility == "private" && github_dependabot_organization_secret.this["ORG_DEPENDABOT_ALL"].visibility == "all"
+    error_message = "The all and private visibilities should plan without a _repositories resource."
   }
 }
 
