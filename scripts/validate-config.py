@@ -58,12 +58,19 @@ VALID_MEMBERSHIP_ROLES = ["member", "admin"]
 VALID_PERMISSIONS = ["pull", "triage", "push", "maintain", "admin"]
 VALID_SUBSCRIPTIONS = ["free", "pro", "team", "enterprise"]
 
-# Settings keys that require GitHub Enterprise subscription
+# Settings keys that require GitHub Enterprise subscription (internal repositories only exist
+# there). The secret scanning keys are not tier-gated; see ORG_SECRET_SCANNING_SETTINGS.
 ENTERPRISE_ONLY_SETTINGS = [
+    "members_can_create_internal_repositories",
+]
+
+# Org settings for secret scanning. They pass through on every tier, because secret scanning is
+# free on public repositories and the paid license is not tied to Enterprise.
+# advanced_security_enabled_for_new_repositories needs a GHAS license, which the module cannot see.
+ORG_SECRET_SCANNING_SETTINGS = [
     "advanced_security_enabled_for_new_repositories",
     "secret_scanning_enabled_for_new_repositories",
     "secret_scanning_push_protection_enabled_for_new_repositories",
-    "members_can_create_internal_repositories",
 ]
 
 # All valid settings keys (used for schema validation).
@@ -85,7 +92,7 @@ VALID_SETTINGS_KEYS = [
     "dependabot_alerts_enabled_for_new_repositories",
     "dependabot_security_updates_enabled_for_new_repositories",
     "dependency_graph_enabled_for_new_repositories",
-] + ENTERPRISE_ONLY_SETTINGS
+] + ORG_SECRET_SCANNING_SETTINGS + ENTERPRISE_ONLY_SETTINGS
 
 VALID_DEFAULT_REPOSITORY_PERMISSIONS = ["none", "read", "write", "admin"]
 
@@ -401,6 +408,15 @@ def validate_settings(config: dict) -> tuple[list[str], list[str]]:
             warnings.append(
                 f"config.yml: settings: enterprise-only settings will be "
                 f"skipped on '{subscription}' tier: {', '.join(skipped)}"
+            )
+
+        # advanced_security is passed through on every tier, but enabling it fails to apply on
+        # an organization without a GitHub Advanced Security license.
+        if settings.get("advanced_security_enabled_for_new_repositories") is True:
+            warnings.append(
+                f"config.yml: settings.advanced_security_enabled_for_new_repositories is true on "
+                f"the '{subscription}' tier: the apply fails unless the organization has a "
+                f"GitHub Advanced Security license"
             )
 
     return errors, warnings
