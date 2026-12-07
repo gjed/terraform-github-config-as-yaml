@@ -3,6 +3,12 @@ variable "github_org" {
   type        = string
 }
 
+variable "config_path" {
+  description = "Directory the module reads its YAML config from. Empty uses the committed config/, whose billing_email is a placeholder; plan and apply need the copy rendered by render-config.sh."
+  type        = string
+  default     = ""
+}
+
 variable "webhook_secret" {
   description = "Secret value for the e2e-webhook. Can be any string; webhook.site ignores secrets."
   type        = string
