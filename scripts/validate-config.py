@@ -112,6 +112,7 @@ VALID_RULE_TYPES = [
     "committer_email_pattern",
 ]
 VALID_SCOPES = ["organization", "repository"]
+VALID_MERGE_METHODS = ["merge", "squash", "rebase"]
 
 # Keys that yaml-config.tf reads from group entries. Anything else is silently
 # dropped by Terraform, so unknown keys are reported as warnings.
@@ -575,18 +576,20 @@ def validate_repositories(
     return errors
 
 
-def validate_rule_required_reviewers(label: str, rule) -> list[str]:
-    """Validate required_reviewers if the rule is a pull_request rule."""
+def validate_rule_pull_request(label: str, rule) -> list[str]:
+    """Validate required_reviewers and allowed_merge_methods of a pull_request rule."""
     if not isinstance(rule, dict) or rule.get("type") != "pull_request":
         return []
     parameters = rule.get("parameters")
     if not isinstance(parameters, dict):
         return []
-    return validate_required_reviewers(label, parameters.get("required_reviewers"))
+    return validate_required_reviewers(
+        label, parameters.get("required_reviewers")
+    ) + validate_allowed_merge_methods(label, parameters.get("allowed_merge_methods"))
 
 
 def validate_override_rules(label: str, ruleset_entry: dict) -> list[str]:
-    """Validate required_reviewers in the inline `rules` override of a template entry.
+    """Validate the pull_request rules in the inline `rules` override of a template entry.
 
     Group and repository `rulesets:` entries of the form `{template: x, rules: [...]}`
     replace the template's rules, so they bypass validate_rulesets.
@@ -596,7 +599,40 @@ def validate_override_rules(label: str, ruleset_entry: dict) -> list[str]:
         return []
     errors = []
     for rule in rules:
-        errors.extend(validate_rule_required_reviewers(label, rule))
+        errors.extend(validate_rule_pull_request(label, rule))
+    return errors
+
+
+def validate_allowed_merge_methods(ruleset_name: str, allowed_merge_methods) -> list[str]:
+    """Validate the allowed_merge_methods parameter of a pull_request rule."""
+    if allowed_merge_methods is None:
+        return []
+
+    prefix = f"rulesets: Ruleset '{ruleset_name}' field 'allowed_merge_methods'"
+    if not isinstance(allowed_merge_methods, list):
+        return [
+            f"{prefix} must be a list, got {type(allowed_merge_methods).__name__!r}"
+        ]
+    if not allowed_merge_methods:
+        return [
+            f"{prefix} must not be empty, got []; omit it to keep GitHub's default "
+            f"or list at least one of {', '.join(VALID_MERGE_METHODS)}"
+        ]
+
+    errors = []
+    seen = set()
+    for method in allowed_merge_methods:
+        if not isinstance(method, str):
+            errors.append(f"{prefix} entries must be strings, got {method!r}")
+        elif method not in VALID_MERGE_METHODS:
+            errors.append(
+                f"{prefix} has invalid value {method!r} "
+                f"(valid: {', '.join(VALID_MERGE_METHODS)})"
+            )
+        elif method in seen:
+            errors.append(f"{prefix} lists {method!r} more than once")
+        else:
+            seen.add(method)
     return errors
 
 
@@ -752,7 +788,7 @@ def validate_rulesets(rulesets: dict) -> list[str]:
                         f"'required_deployments' which is not supported for organization rulesets"
                     )
                 else:
-                    errors.extend(validate_rule_required_reviewers(ruleset_name, rule))
+                    errors.extend(validate_rule_pull_request(ruleset_name, rule))
 
     return errors
 
