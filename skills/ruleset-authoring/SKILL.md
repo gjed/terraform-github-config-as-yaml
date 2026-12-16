@@ -71,6 +71,24 @@ Add `required_reviewers` to a `pull_request` rule's `parameters` (repository and
 - Beta GitHub feature. Personal accounts have no teams, so this does not apply there.
 - Max 15 entries; `minimum_approvals` 0-10; `type`, if set, must be `Team`.
 
+## Allowed merge methods
+
+Add `allowed_merge_methods` to a `pull_request` rule's `parameters` (repository and org rulesets) to
+restrict how pull requests can be merged. GitHub has no default merge method, so this is how the merge
+button offers the right one, for example a merge commit only on promotion branches:
+
+```yaml
+    - type: pull_request
+      parameters:
+        required_approving_review_count: 0
+        allowed_merge_methods: ["merge"]   # any of merge, squash, rebase
+```
+
+- Non-empty list, no duplicates, only `merge`, `squash` and `rebase`; `validate-config.py` checks it,
+  including in the inline `rules` override of a template entry.
+- Unset passes nothing: a new ruleset allows all three, an existing one keeps what it allows now (no
+  diff). Removing the key does **not** lift a restriction; list all three methods to do that.
+
 ## Tier gating
 
 - `free`: repository rulesets work on **public** repos only; private-repo assignments are

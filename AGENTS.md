@@ -196,6 +196,15 @@ Supported rule types:
 team in `config/team/` resolves from the managed team; any other slug is looked up and the plan fails
 if it does not exist. The team needs write access to the repository. Personal accounts have no teams.
 
+**Allowed merge methods** (`pull_request` rule, repository and organization rulesets): add
+`allowed_merge_methods` under `parameters`, a non-empty list of `merge`, `squash` and `rebase` without
+duplicates. GitHub has no default merge method, so restricting it per branch is how the merge button
+offers the right one. For repositories that promote `devel` to `pre_release` to `production` by pull
+request, allow `["rebase", "squash"]` on `devel` and `["merge"]` on the promotion branches, so the
+branches keep the same commits and never diverge. When the key is unset the module passes nothing: a
+new ruleset allows all three methods and an existing one keeps what it allows now, so there is no diff.
+Removing the key therefore does not lift a restriction; list all three methods to do that.
+
 Then run `terraform plan` to preview and `terraform apply` to apply.
 
 **Subscription tier limitations:**
