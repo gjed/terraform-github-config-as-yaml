@@ -172,6 +172,7 @@ resource "github_repository_ruleset" "this" {
         require_code_owner_review         = lookup(pull_request.value.parameters, "require_code_owner_review", false)
         require_last_push_approval        = lookup(pull_request.value.parameters, "require_last_push_approval", false)
         required_review_thread_resolution = lookup(pull_request.value.parameters, "required_review_thread_resolution", false)
+        allowed_merge_methods             = pull_request.value.parameters.allowed_merge_methods
 
         dynamic "required_reviewers" {
           # coalesce guards against an explicit `required_reviewers: null`, which

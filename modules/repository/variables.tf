@@ -188,6 +188,9 @@ variable "rulesets" {
         require_code_owner_review         = optional(bool)
         require_last_push_approval        = optional(bool)
         required_review_thread_resolution = optional(bool)
+        # Left null when unset: the provider attribute is Optional and Computed, so a
+        # null keeps the live value instead of forcing the full set of methods.
+        allowed_merge_methods = optional(list(string))
         # Teams that must approve changes to matching files. A reviewer is given by
         # numeric `id` or by team `slug`, resolved through var.team_ids. Defaults to
         # [] for the same null-in-for_each reason as required_checks below.
