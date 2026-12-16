@@ -1,0 +1,7 @@
+app:
+  description: "Placeholder repository; its rulesets reach the typed module variable"
+  groups:
+    - base
+  rulesets:
+    - merge-only
+    - unset
