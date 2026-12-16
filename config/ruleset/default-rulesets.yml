@@ -66,6 +66,27 @@
 #             file_patterns: ["*.tf", "security/**"]
 #             minimum_approvals: 1    # 0 = requested for review, not required
 #
+# Allowed merge methods on a pull_request rule (uncomment to enable). GitHub has no default merge
+# method, so restricting it per branch is how the merge button offers the right one. Here, promotion
+# pull requests into production keep the same commits by allowing a merge commit only.
+# Values: merge, squash, rebase (non-empty, no duplicates). Unset leaves the setting alone: a new
+# ruleset allows all three, an existing one keeps whatever it allows now, so to lift a restriction
+# list all three methods.
+#
+# example-merge-commit-only:
+#   target: branch
+#   enforcement: active
+#   conditions:
+#     ref_name:
+#       include:
+#         - "refs/heads/production"
+#       exclude: []
+#   rules:
+#     - type: pull_request
+#       parameters:
+#         required_approving_review_count: 0
+#         allowed_merge_methods: ["merge"]
+#
 # When using templates in repositories.yml or groups.yml:
 #   rulesets:
 #     - template: strict-main
