@@ -1,0 +1,26 @@
+# Sibling teams with different keys at every tier (#118). yamldecode returns each `teams` block as an
+# object whose attributes have different shapes, which coalesce() cannot unify with {}.
+developers:
+  description: "Developers"
+  teams:
+    dev-team-1:
+      description: "Dev Team 1"
+      maintainers: [alice]
+      members: [bob]
+      teams:
+        dev-team-1-api:
+          description: "API"
+          privacy: closed
+          members: [dave]
+        dev-team-1-web:
+          description: "Web"
+    ai-automation:
+      description: "AI & Automation"
+      members: [carol]
+    explicit-null:
+      description: "Explicit null teams"
+      teams:
+
+platform:
+  description: "Platform, no child teams"
+  maintainers: [erin]

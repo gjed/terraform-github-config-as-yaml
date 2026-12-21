@@ -1,0 +1,4 @@
+app:
+  description: "Placeholder repository, the teams are what this fixture covers"
+  groups:
+    - base
