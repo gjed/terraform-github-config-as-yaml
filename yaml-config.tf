@@ -245,6 +245,9 @@ locals {
   #
   # All optional list/map fields use coalesce(lookup(..., null), fallback) so that
   # an explicit `key: null` in YAML is treated the same as an absent key.
+  # Nested `teams` blocks use merge(lookup(..., null)) instead: merge ignores null and,
+  # unlike coalesce with {}, does not need sibling teams with different keys to unify
+  # into one type.
 
   # Tier 0 - root level teams
   tier_0_teams = {
@@ -263,7 +266,7 @@ locals {
   # Tier 1 - children of root teams
   tier_1_teams = merge([
     for parent_slug, parent_config in local.teams_config_raw : {
-      for child_slug, child_config in coalesce(lookup(parent_config, "teams", null), {}) : child_slug => {
+      for child_slug, child_config in merge(lookup(parent_config, "teams", null)) : child_slug => {
         name                      = child_slug
         description               = child_config.description
         privacy                   = coalesce(lookup(child_config, "privacy", null), "closed")
@@ -279,8 +282,8 @@ locals {
   # Tier 2 - grandchildren (children of tier 1)
   tier_2_teams = merge([
     for parent_slug, parent_config in local.teams_config_raw : merge([
-      for child_slug, child_config in coalesce(lookup(parent_config, "teams", null), {}) : {
-        for grandchild_slug, grandchild_config in coalesce(lookup(child_config, "teams", null), {}) : grandchild_slug => {
+      for child_slug, child_config in merge(lookup(parent_config, "teams", null)) : {
+        for grandchild_slug, grandchild_config in merge(lookup(child_config, "teams", null)) : grandchild_slug => {
           name                      = grandchild_slug
           description               = grandchild_config.description
           privacy                   = coalesce(lookup(grandchild_config, "privacy", null), "closed")
@@ -302,12 +305,12 @@ locals {
   # length(tier_N_teams) < tier_N_raw_count means a collision occurred.
   tier_1_raw_count = length(flatten([
     for parent_slug, parent_config in local.teams_config_raw :
-    keys(coalesce(lookup(parent_config, "teams", null), {}))
+    keys(merge(lookup(parent_config, "teams", null)))
   ]))
   tier_2_raw_count = length(flatten([
     for parent_slug, parent_config in local.teams_config_raw : flatten([
-      for child_slug, child_config in coalesce(lookup(parent_config, "teams", null), {}) :
-      keys(coalesce(lookup(child_config, "teams", null), {}))
+      for child_slug, child_config in merge(lookup(parent_config, "teams", null)) :
+      keys(merge(lookup(child_config, "teams", null)))
     ])
   ]))
 
@@ -1497,10 +1500,10 @@ check "team_nesting_depth" {
   assert {
     condition = length(flatten([
       for parent_slug, parent_config in local.teams_config_raw : flatten([
-        for child_slug, child_config in lookup(parent_config, "teams", {}) : [
-          for grandchild_slug, grandchild_config in lookup(child_config, "teams", {}) :
+        for child_slug, child_config in merge(lookup(parent_config, "teams", null)) : [
+          for grandchild_slug, grandchild_config in merge(lookup(child_config, "teams", null)) :
           grandchild_slug
-          if length(lookup(grandchild_config, "teams", {})) > 0
+          if length(merge(lookup(grandchild_config, "teams", null))) > 0
         ]
       ])
     ])) == 0
